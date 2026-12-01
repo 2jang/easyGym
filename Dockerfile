@@ -12,9 +12,11 @@ WORKDIR /work
 COPY settings.gradle build.gradle ./
 COPY src/main/java src/main/java
 COPY src/main/webapp src/main/webapp
-# resources 중 설정과 MyBatis 매퍼만 넣는다. static(이미지)은 2단계에서 바로 복사한다.
+# resources 중 설정, MyBatis 매퍼, 챗봇 프롬프트만 넣는다. static(이미지)은 2단계에서 바로 복사한다.
 COPY src/main/resources/application.properties src/main/resources/mybatis-config.xml src/main/resources/
 COPY src/main/resources/mybatis src/main/resources/mybatis
+# 챗봇의 시스템 프롬프트(사이트 안내 문장)
+COPY src/main/resources/chatbot src/main/resources/chatbot
 RUN --mount=type=cache,target=/home/gradle/.gradle/caches \
     gradle --no-daemon bootWar
 RUN mkdir /exploded && cd /exploded && jar -xf /work/build/libs/*.war

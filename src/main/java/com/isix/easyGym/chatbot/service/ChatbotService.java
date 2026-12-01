@@ -15,7 +15,7 @@ import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.io.IOException;
-import java.util.Collections;
+import java.util.List;
 
 @Service
 public class ChatbotService {
@@ -24,27 +24,40 @@ public class ChatbotService {
 
     private final WebClient webClient;
     private final ObjectMapper objectMapper;
+    private final ChatbotPromptService promptService;
+    private final String modelName;
+    private final String reasoningEffort;
 
     @Value("${openrouter.api.key}")
     private String openRouterApiKey;
 
-    private static final String OPENROUTER_API_URL = "https://openrouter.ai/api/v1/chat/completions";
-    private static final String MODEL_NAME = "google/gemma-3-4b-it:free";
-
     @Autowired
-    public ChatbotService(WebClient.Builder webClientBuilder, ObjectMapper objectMapper) {
-        this.webClient = webClientBuilder.baseUrl(OPENROUTER_API_URL).build();
+    public ChatbotService(WebClient.Builder webClientBuilder, ObjectMapper objectMapper,
+                          ChatbotPromptService promptService,
+                          @Value("${openrouter.api.url}") String openRouterApiUrl,
+                          @Value("${openrouter.model}") String modelName,
+                          @Value("${openrouter.reasoning-effort:}") String reasoningEffort) {
+        this.webClient = webClientBuilder.baseUrl(openRouterApiUrl).build();
         this.objectMapper = objectMapper;
+        this.promptService = promptService;
+        this.modelName = modelName;
+        this.reasoningEffort = reasoningEffort;
     }
 
     @Async // 중요: 이 메소드를 별도의 스레드에서 비동기적으로 실행
     public void streamChatResponse(String question, SseEmitter emitter) {
+        // 사이트 안내와 업체 목록을 시스템 프롬프트로 함께 보낸다(ChatbotPromptService).
+        OpenRouterRequestDTO.Message systemMessage =
+                new OpenRouterRequestDTO.Message("system", promptService.systemPrompt());
         OpenRouterRequestDTO.Message userMessage = new OpenRouterRequestDTO.Message("user", question);
         OpenRouterRequestDTO request = new OpenRouterRequestDTO(
-                MODEL_NAME,
-                Collections.singletonList(userMessage),
+                modelName,
+                List.of(systemMessage, userMessage),
                 true
         );
+        if (!reasoningEffort.isBlank()) {
+            request.setReasoning(new OpenRouterRequestDTO.Reasoning(reasoningEffort));
+        }
 
         webClient.post()
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + openRouterApiKey)
@@ -61,8 +74,10 @@ public class ChatbotService {
                         if (!cleanChunk.isEmpty() && !cleanChunk.equals("[DONE]")) {
                             String content = parseOpenRouterChunk(cleanChunk);
                             if (content != null && !content.isEmpty()) {
-                                // SseEmitter를 통해 클라이언트로 데이터 전송
-                                emitter.send(SseEmitter.event().data(content));
+                                // 조각을 JSON 문자열로 감싸 보낸다. SSE 는 줄바꿈을 구분자로 쓰고
+                                // "data:" 뒤의 공백 한 칸을 브라우저가 지우므로, 그대로 보내면
+                                // 조각 앞의 띄어쓰기와 줄바꿈이 사라진다(footer.jsp 가 JSON.parse 로 푼다).
+                                emitter.send(SseEmitter.event().data(objectMapper.writeValueAsString(content)));
                             }
                         }
                     } catch (IOException e) {

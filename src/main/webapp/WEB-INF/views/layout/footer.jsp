@@ -235,7 +235,10 @@
 					return;
 				}
 
-				accumulatedText += event.data;
+				// 서버는 조각을 JSON 문자열로 감싸 보낸다(띄어쓰기와 줄바꿈 보존). 예전 형식이면 그대로 쓴다.
+				let piece = event.data;
+				try { piece = JSON.parse(event.data); } catch (e) { /* 예전 형식 */ }
+				accumulatedText += piece;
 
 				// ▼▼▼ [핵심 변경] 마크다운을 HTML로 변환하고, 보안 처리 후 innerHTML에 삽입 ▼▼▼
 				const unsafeHtml = marked.parse(accumulatedText);
