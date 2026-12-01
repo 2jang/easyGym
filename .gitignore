@@ -37,8 +37,12 @@ out/
 .vscode/
 
 /src/main/resources/application.properties
+/src/main/resources/application-private.properties
 /src/main/resources/keystore
 gradlew
 
 .cursorindexingignore
 .specstory
+
+# 홈서버 전용 설정
+.env.homeserver

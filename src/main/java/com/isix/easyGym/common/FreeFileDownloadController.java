@@ -15,15 +15,21 @@ import jakarta.servlet.http.HttpServletResponse;
 
 @Controller("frfileDownload")
 public class FreeFileDownloadController extends HttpServlet {
-	private static String ARTICLE_IMG_REPO= "src\\main\\resources\\static\\images\\freeboard";
+	// 경로 구분자는 "/" 로 쓴다 (Windows 와 리눅스 모두에서 같은 폴더를 가리킨다)
+	private static String ARTICLE_IMG_REPO= "src/main/resources/static/images/freeboard";
 
 	@GetMapping("/frdownload")
 	public void fileDown(@RequestParam("freeNo") int freeNo, @RequestParam("imageFileName") String imageFileName,HttpServletRequest request, HttpServletResponse response) throws Exception {
 		request.setCharacterEncoding("utf-8");
+		// 파일 이름에 경로가 섞여 있으면 받지 않는다 (게시글 폴더 밖의 파일을 읽지 못하게)
+		if (imageFileName.contains("/") || imageFileName.contains("\\")) {
+			response.sendError(HttpServletResponse.SC_NOT_FOUND, "File not found");
+			return;
+		}
 		response.setContentType("text/html;charset=utf-8");
 		//읽어오는 것 input / 읽어온것을 클라이언트에 전달하는 것 output
 		OutputStream outs = response.getOutputStream();
-		String path = ARTICLE_IMG_REPO + "\\" + freeNo + "\\" + imageFileName;
+		String path = ARTICLE_IMG_REPO + "/" + freeNo + "/" + imageFileName;
 		File imageFile = new File(path);
 		response.setHeader("Cache-Control", "no-cache");
 		// 이미지 파일을 다운받는데 필요한 response헤더 정보 설정 

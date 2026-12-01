@@ -51,7 +51,7 @@
                                                 <label for="inputEmail">이메일</label>
                                             </div>
                                             <div class="cf-turnstile"
-                                                 data-sitekey="0x4AAAAAABzyMbhmo7j2Zd0d"
+                                                 data-sitekey="${turnstileSiteKey}"
                                                  data-theme="auto"
                                                  data-size="flexible"
                                                  data-callback="onTurnstileSuccessAdminJoin"

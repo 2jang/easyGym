@@ -1,0 +1,72 @@
+# 홈서버용 실행 정의.
+#
+#   주소: https://easygym.2jang.dev → (Cloudflare Tunnel) → 127.0.0.1:8161
+#
+# 원래 구성(개발 PC 에서 IDE 로 실행, 로컬 MySQL)과 다른 점
+#   - Dockerfile 이 bootWar 를 만들고 풀어서 실행한다(JSP 가 들어 있는 실행 형태).
+#   - DB 는 홈서버 공용 MySQL(servers-mysql)의 easygymdb 를 쓴다.
+#   - 비밀값은 저장소에 없다. .env.homeserver 에서 읽는다(homeserver/make-env.sh 가 만든다).
+#   - 챗봇의 AI 키(OPENROUTER_API_KEY)는 홈서버의 공용 파일(~/Servers/_infra/secrets/llm.env)에서 읽는다.
+#     없어도 실행된다(챗봇만 답하지 못한다).
+#   - 메일 계정은 넣지 않는다. 가입 인증 메일만 보내지 못한다.
+#   - Turnstile(봇 방지)은 Cloudflare 가 문서로 공개한 시험용 키(항상 통과)를 쓴다.
+#     실제 위젯으로 바꾸려면 .env.homeserver 의 TURNSTILE_SITEKEY, TURNSTILE_SECRET 두 줄을 고치고 다시 시작한다.
+#   - 컨테이너의 파일은 읽기 전용이다(쓸 수 있는 곳은 /tmp 뿐).
+#     새 이미지 업로드는 리눅스에서 원래 동작하지 않고(업로드 코드가 Windows 경로에 맞춰져 있다),
+#     파일 이름과 경로를 검증하지 않는 코드라서 공개 서버에서는 쓰기를 열어 두지 않는다.
+#
+# 실행
+#   ~/Servers/_infra/bin/provision-db.sh easygymdb   (처음 한 번. 이어서 데모 덤프를 넣는다)
+#   homeserver/make-env.sh
+#   homeserver/make-demo-accounts.sh                 (데모 계정. 비밀번호를 처음 값으로 되돌릴 때도 실행)
+#   docker compose -f compose.homeserver.yml up -d --build
+name: servers-easygym
+
+services:
+  web:
+    build: .
+    image: servers/easygym
+    container_name: servers-easygym-web
+    restart: on-failure
+    ports:
+      - "127.0.0.1:8161:8090"
+    env_file:
+      - .env.homeserver
+      - path: ../_infra/secrets/llm.env
+        required: false
+    environment:
+      TZ: Asia/Seoul
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=50 -Dfile.encoding=UTF-8"
+      # Cloudflare Tunnel 뒤에서 주소가 틀어지지 않게 한다.
+      #   - X-Forwarded-Proto(https)를 따른다(세션 쿠키에 Secure 가 붙는다).
+      #   - 로그인 뒤 이동(redirect)은 http://... 로 시작하는 전체 주소 대신 상대 경로로 답한다.
+      SERVER_FORWARD_HEADERS_STRATEGY: native
+      SERVER_TOMCAT_USE_RELATIVE_REDIRECTS: "true"
+    mem_limit: 1g
+    read_only: true
+    tmpfs:
+      # Tomcat 작업 폴더(JSP 를 컴파일한 결과, 업로드 임시 파일)가 여기에 생긴다.
+      - /tmp:size=256m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - servers-net
+    logging:
+      # 앱이 콘솔에 많이 찍는다(메일 디버그, 예외 내용). 로그 파일이 끝없이 커지지 않게 한다.
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      # 첫 화면은 DB 조회와 JSP 를 모두 거친다.
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8090/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 90s
+
+networks:
+  servers-net:
+    external: true

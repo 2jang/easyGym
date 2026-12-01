@@ -37,7 +37,7 @@
                                                 <label for="inputPassword">Password</label>
                                             </div>
                                             <div class="cf-turnstile"
-                                                 data-sitekey="0x4AAAAAABzyMbhmo7j2Zd0d"
+                                                 data-sitekey="${turnstileSiteKey}"
                                                  data-theme="auto"
                                                  data-size="flexible"
                                                  data-callback="onTurnstileSuccessAdmin"

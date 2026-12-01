@@ -99,7 +99,7 @@
 	</select> -->
 	
 	<select id = "selectId" resultType="boolean">
-	SELECT COUNT(*) FROM MEMBER_TBL WHERE memberId = #{memberId}</select>
+	SELECT COUNT(*) FROM member_tbl WHERE memberId = #{memberId}</select>
 
 <select id = "selectOpId" resultType="boolean">
 	SELECT COUNT(*) FROM OPERATOR_TBL WHERE operatorId = #{operatorId}</select>
