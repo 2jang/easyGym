@@ -57,6 +57,9 @@
 
     <!-- Content -->
     <div class="content">
+      <c:if test="${not empty demoLogin}">
+      <p class="demo-notice" style="margin:0 0 1.2em;padding:0.8em 1em;border:1px solid #82D3C9;border-radius:12px;background:#EEF9F7;color:#1F5F57;text-align:center;line-height:1.6;font-size:0.95em;">데모 페이지입니다. 가입할 때 실제 개인정보는 넣지 마세요. 로그인 화면에는 데모 계정이 미리 들어 있습니다.</p>
+      </c:if>
       <form id="form" name="join" method="post" action="/member/addMember">
         <div class="row gtr-50">
           <div class="col-12">

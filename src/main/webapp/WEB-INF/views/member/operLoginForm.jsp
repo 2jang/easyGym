@@ -19,14 +19,17 @@
    <div class="row justify-content-center">
       <div class="col-md-6">
          <div class="card p-4 border border-light" style="border-radius: 15px;">
+            <c:if test="${not empty demoLogin}">
+            <p class="demo-notice" style="margin:0 0 1.2em;padding:0.8em 1em;border:1px solid #82D3C9;border-radius:12px;background:#EEF9F7;color:#1F5F57;text-align:center;line-height:1.6;font-size:0.95em;">데모 페이지라 아이디와 비밀번호를 미리 넣어 두었습니다. 로그인 버튼만 누르면 바로 들어갈 수 있습니다.</p>
+            </c:if>
             <form class="text-center mb-3" action="/member/operLogin" onsubmit="return check(this)" method="post" id="oper-login-form">
                <img class="mb-4" src="/images/member/user.png" alt="로그인" width="72" height="72">
                <div class="form-floating mb-3">
-                  <input type="text" class="form-control" id="operatorId" name="operatorId" placeholder="아이디 입력" style="border-radius: 15px;"> 
+                  <input type="text" class="form-control" id="operatorId" name="operatorId" placeholder="아이디 입력" style="border-radius: 15px;" value="${demoLogin.operatorId}"> 
                   <label for="floatingInput"></label>
                </div>
                <div class="form-floating mb-3">
-                  <input type="password" class="form-control" id="operatorPwd" name="operatorPwd" placeholder="비밀번호 입력" style="border-radius: 15px;"> 
+                  <input type="password" class="form-control" id="operatorPwd" name="operatorPwd" placeholder="비밀번호 입력" style="border-radius: 15px;" value="${demoLogin.operatorPassword}"> 
                   <label for="floatingPassword"></label>
                </div>
                <div class="row justify-content-between mb-3">

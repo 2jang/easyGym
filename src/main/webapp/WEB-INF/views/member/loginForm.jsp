@@ -83,14 +83,17 @@
     <section class="wrapper style4 special container medium">
         <!-- Content -->
         <div class="content">
+            <c:if test="${not empty demoLogin}">
+            <p class="demo-notice" style="margin:0 0 1.2em;padding:0.8em 1em;border:1px solid #82D3C9;border-radius:12px;background:#EEF9F7;color:#1F5F57;text-align:center;line-height:1.6;font-size:0.95em;">데모 페이지라 아이디와 비밀번호를 미리 넣어 두었습니다. 로그인 버튼만 누르면 바로 들어갈 수 있습니다.</p>
+            </c:if>
             <form class="text-center mb-3" action="/member/login" onsubmit="return check(this)" method="post" id="login-form">
                 <img class="mb-4" src="/images/member/user.png" alt="로그인" width="72" height="72">
                 <div class="row gtr-50">
                     <div class="col-12">
-                        <input type="text" name="memberId" id="memberId" placeholder="아이디를 입력해주세요." autocomplete="off" required />
+                        <input type="text" name="memberId" id="memberId" placeholder="아이디를 입력해주세요." autocomplete="off" required value="${demoLogin.memberId}" />
                     </div>
                     <div class="col-12">
-                        <input type="password" name="memberPwd" placeholder="비밀번호를 입력해주세요." id="memberPwd" autocomplete="current-password" required />
+                        <input type="password" name="memberPwd" placeholder="비밀번호를 입력해주세요." id="memberPwd" autocomplete="current-password" required value="${demoLogin.memberPassword}" />
                     </div>
                 </div>
                 <!-- Cloudflare Turnstile 위젯 추가 -->

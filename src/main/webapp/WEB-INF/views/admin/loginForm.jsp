@@ -27,13 +27,16 @@
                                 <div class="card shadow-lg border-0 rounded-lg mt-5">
                                     <div class="card-header"><h3 class="text-center font-weight-light my-4">Login</h3></div>
                                     <div class="card-body">
+                                        <c:if test="${not empty demoLogin}">
+                                        <p class="demo-notice" style="margin:0 0 1.2em;padding:0.8em 1em;border:1px solid #82D3C9;border-radius:12px;background:#EEF9F7;color:#1F5F57;text-align:center;line-height:1.6;font-size:0.95em;">데모 페이지라 아이디와 비밀번호를 미리 넣어 두었습니다. 로그인 버튼만 누르면 바로 들어갈 수 있습니다.</p>
+                                        </c:if>
                                         <form name="adminLogin" action="/admin/login" method="post" id="admin-login-form">
                                             <div class="form-floating mb-3">
-                                                <input class="form-control" id="inputId" name="adminId" type="text" placeholder="Id" />
+                                                <input class="form-control" id="inputId" name="adminId" type="text" placeholder="Id" value="${demoLogin.adminId}" />
                                                 <label for="inputId">Id</label>
                                             </div>
                                             <div class="form-floating mb-3">
-                                                <input class="form-control" id="inputPassword" name=adminPwd type="password" placeholder="Password" />
+                                                <input class="form-control" id="inputPassword" name=adminPwd type="password" placeholder="Password" value="${demoLogin.adminPassword}" />
                                                 <label for="inputPassword">Password</label>
                                             </div>
                                             <div class="cf-turnstile"

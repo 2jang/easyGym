@@ -19,6 +19,7 @@
 #   ~/Servers/_infra/bin/provision-db.sh easygymdb   (처음 한 번. 이어서 데모 덤프를 넣는다)
 #   homeserver/make-env.sh
 #   homeserver/make-demo-accounts.sh                 (데모 계정. 비밀번호를 처음 값으로 되돌릴 때도 실행)
+#   homeserver/reset-demo.sh                         (데모 데이터 전체를 처음 상태로. 매일 자동 실행)
 #   docker compose -f compose.homeserver.yml up -d --build
 name: servers-easygym
 
@@ -33,6 +34,9 @@ services:
     env_file:
       - .env.homeserver
       - path: ../_infra/secrets/llm.env
+        required: false
+      # 포트폴리오 데모 계정(DEMO_*). 로그인 화면에 미리 넣는다. homeserver/make-demo-accounts.sh 가 만든다.
+      - path: ../_infra/secrets/demo-easygym.txt
         required: false
     environment:
       TZ: Asia/Seoul
