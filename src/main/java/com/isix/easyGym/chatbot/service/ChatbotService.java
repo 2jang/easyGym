@@ -15,6 +15,7 @@ import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.List;
 
 @Service
@@ -27,6 +28,7 @@ public class ChatbotService {
     private final ChatbotPromptService promptService;
     private final String modelName;
     private final String reasoningEffort;
+    private final List<String> providerOrder;
 
     @Value("${openrouter.api.key}")
     private String openRouterApiKey;
@@ -36,19 +38,25 @@ public class ChatbotService {
                           ChatbotPromptService promptService,
                           @Value("${openrouter.api.url}") String openRouterApiUrl,
                           @Value("${openrouter.model}") String modelName,
-                          @Value("${openrouter.reasoning-effort:}") String reasoningEffort) {
+                          @Value("${openrouter.reasoning-effort:}") String reasoningEffort,
+                          @Value("${openrouter.provider-order:}") String providerOrder) {
         this.webClient = webClientBuilder.baseUrl(openRouterApiUrl).build();
         this.objectMapper = objectMapper;
         this.promptService = promptService;
         this.modelName = modelName;
         this.reasoningEffort = reasoningEffort;
+        this.providerOrder = Arrays.stream(providerOrder.split(","))
+                .map(String::trim)
+                .filter(name -> !name.isEmpty())
+                .toList();
     }
 
     @Async // 중요: 이 메소드를 별도의 스레드에서 비동기적으로 실행
     public void streamChatResponse(String question, SseEmitter emitter) {
         // 사이트 안내와 업체 목록을 시스템 프롬프트로 함께 보낸다(ChatbotPromptService).
+        // 업체 목록이 바뀌지 않는 동안은 요청마다 같은 글이라 캐시 표시를 붙인다.
         OpenRouterRequestDTO.Message systemMessage =
-                new OpenRouterRequestDTO.Message("system", promptService.systemPrompt());
+                OpenRouterRequestDTO.Message.cached("system", promptService.systemPrompt());
         OpenRouterRequestDTO.Message userMessage = new OpenRouterRequestDTO.Message("user", question);
         OpenRouterRequestDTO request = new OpenRouterRequestDTO(
                 modelName,
@@ -57,6 +65,9 @@ public class ChatbotService {
         );
         if (!reasoningEffort.isBlank()) {
             request.setReasoning(new OpenRouterRequestDTO.Reasoning(reasoningEffort));
+        }
+        if (!providerOrder.isEmpty()) {
+            request.setProvider(new OpenRouterRequestDTO.Provider(providerOrder));
         }
 
         webClient.post()
@@ -97,6 +108,7 @@ public class ChatbotService {
     private String parseOpenRouterChunk(String jsonChunk) {
         try {
             JsonNode rootNode = objectMapper.readTree(jsonChunk);
+            logUsage(rootNode);
             JsonNode choicesNode = rootNode.path("choices");
             if (choicesNode.isArray() && !choicesNode.isEmpty()) {
                 JsonNode firstChoice = choicesNode.get(0);
@@ -110,5 +122,22 @@ public class ChatbotService {
             log.error("OpenRouter 청크 파싱 오류. Chunk: '{}'", jsonChunk, e);
         }
         return "";
+    }
+
+    /** 마지막 조각에 실려 오는 사용량(캐시 읽기·쓰기 포함)과 처리 업체를 기록한다. */
+    private void logUsage(JsonNode chunk) {
+        JsonNode usage = chunk.path("usage");
+        if (!usage.isObject()) {
+            return;
+        }
+        JsonNode details = usage.path("prompt_tokens_details");
+        JsonNode cost = usage.path("cost");
+        log.info("챗봇 사용량: 처리 {}, 입력 {}토큰(캐시 읽기 {}, 캐시 쓰기 {}), 출력 {}토큰, 비용 ${}",
+                chunk.path("provider").asText("?"),
+                usage.path("prompt_tokens").asText("?"),
+                details.path("cached_tokens").asInt(0),
+                details.path("cache_write_tokens").asInt(0),
+                usage.path("completion_tokens").asText("?"),
+                cost.isNumber() ? cost.decimalValue().toPlainString() : "?");
     }
 }
