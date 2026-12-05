@@ -27,6 +27,8 @@ repositories {
 dependencies {
 	implementation 'net.coobird:thumbnailator:0.4.14'
 	implementation 'org.springframework.boot:spring-boot-starter-web'
+	// OpenAPI 문서(/v3/api-docs). 화면은 /docs 의 Scalar(resources/docs/scalar.html). Spring Boot 3.3 에 맞춘 판
+	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-api:2.6.0'
 	implementation 'org.mybatis.spring.boot:mybatis-spring-boot-starter:3.0.3'
 	implementation 'org.projectlombok:lombok'
 	implementation 'org.springframework.boot:spring-boot-starter-webflux'
